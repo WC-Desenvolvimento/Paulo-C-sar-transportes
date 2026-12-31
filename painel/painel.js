@@ -70,7 +70,7 @@ document.addEventListener('input',ev=>{if(ev.target.id==='busca'){busca=ev.targe
 document.addEventListener('change',ev=>{if(ev.target.id==='traz'&&ev.target.files[0]){traz(ev.target.files[0]);ev.target.value=''}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('jan').hidden)fecha()});
 addEventListener('storage',ev=>{if(ev.key===CHAVE){carrega();if($('jan').hidden)desenha()}});
-function doLink(){const m=/^#v=([\w-]+)$/.exec(location.hash);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch{}const v=Viagem.decodifica(m[1]);v?chegou(v):avisa('Este link veio incompleto. Peça para o cliente enviar de novo.')}
+function doLink(){const m=/^#(v=)?([\w-]{12,})$/.exec(location.hash);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch{}const v=m[1]?Viagem.decodifica(m[2]):Viagem.abreCurto(m[2]);v?chegou(v):avisa('Este link veio incompleto. Peça para o cliente enviar de novo.')}
 addEventListener('hashchange',doLink);
 function exemplo(){const D=n=>{const d=new Date();d.setDate(d.getDate()+n);return Viagem.hoje(d)},M=(n,k)=>{const d=new Date();return Viagem.hoje(new Date(d.getFullYear(),d.getMonth()-n,k))};
   const c=[['Maria Souza','31900000001'],['Oficina do Beto','31900000002'],['Ana Lima','31900000003'],['Padaria Sol','31900000004']];let i=0;const x=(k,dia,hora,o)=>({id:'ex'+ ++i,nome:c[k][0],fone:c[k][1],carga:['Pacote ou caixa','Peça ou ferramenta','Documento','Compras'][k],oque:'',saida:{rua:'Rua Exemplo, '+(10*i),bairro:'Centro, Ibirité',ref:'',quem:'',gps:''},destino:{rua:'Avenida Modelo, '+(100+i),bairro:'Belo Horizonte',ref:'',quem:'',gps:''},volta:'Só ida',dia,hora,agora:false,obs:'',feita:'',valor:0,muda:i,fora:false,...o});

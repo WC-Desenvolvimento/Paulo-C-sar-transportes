@@ -20,8 +20,8 @@ const um=s=>String(s||'').replace(/\s+/g,' ').trim();
 const PAINEL=/claude|localhost\.frame/.test(location.hostname)?'':new URL('painel/',location.href.split('#')[0]).href;
 const viagem=()=>Viagem.limpa({...S,id:S.id||(S.id=Viagem.novoId()),dia:S.agora?hoje():S.dia,hora:S.agora?'':S.hora});
 function texto(){
-  const l=(t,p)=>[`*${t}:* ${um(lugar(p))}`,p.gps&&p.rua?'Localização também marcada no mapa':'',p.ref?'Referência: '+um(p.ref):'',p.quem?'Falar com: '+um(p.quem):''].filter(Boolean).join('\n');
-  return ['*NOVO PEDIDO DE TRANSPORTE*',`*Cliente:* ${um(S.nome)}\n*WhatsApp:* ${Viagem.fone(S.fone)}`,`*O que levar:* ${S.carga}${S.oque?' ('+um(S.oque)+')':''}`,l('SAI DE',S.saida),l('VAI PARA',S.destino),`*Quando:* ${quando()}`,`*Viagem:* ${S.volta}`,S.obs?`*Observação:* ${um(S.obs)}`:'',PAINEL?'*Paulo, toque aqui para salvar esta viagem:*\n'+PAINEL+'#v='+Viagem.codifica(viagem()):'','*Ver a rota no mapa:*\n'+rota()].filter(Boolean).join('\n\n');
+  const l=(t,p)=>[`*${t}:* ${um(lugar(p))}`,p.ref?'Referência: '+um(p.ref):'',p.quem?'Falar com: '+um(p.quem):''].filter(Boolean).join('\n');
+  return ['*NOVO PEDIDO DE TRANSPORTE*',`*Cliente:* ${um(S.nome)}\n*WhatsApp:* ${Viagem.fone(S.fone)}`,`*O que levar:* ${S.carga}${S.oque?' ('+um(S.oque)+')':''}`,l('SAI DE',S.saida),l('VAI PARA',S.destino),`*Quando:* ${quando()}`,`*Viagem:* ${S.volta}`,S.obs?`*Observação:* ${um(S.obs)}`:'',PAINEL?'*Paulo, toque para salvar:*\n'+PAINEL+'#'+Viagem.curto(viagem()):'',S.saida.gps?'*Local exato de saída:*\nhttps://maps.google.com/?q='+S.saida.gps:''].filter(Boolean).join('\n\n');
 }
 const zap=t=>'https://wa.me/'+ZAP+'?text='+encodeURIComponent(t);
 $('direto').href=zap('Olá, Paulo! Quero falar sobre um transporte.');

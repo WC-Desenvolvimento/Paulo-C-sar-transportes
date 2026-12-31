@@ -20,3 +20,33 @@ const Viagem={
   zap:(n,t)=>'https://wa.me/'+(n.length>11?n:'55'+n)+'?text='+encodeURIComponent(t),
   fone:f=>{const n=f.length>11?f.slice(2):f;return n.length===11?`(${n.slice(0,2)}) ${n[2]} ${n.slice(3,7)}-${n.slice(7)}`:n.length===10?`(${n.slice(0,2)}) ${n.slice(2,6)}-${n.slice(6)}`:f}
 };
+// Versão curta do link: letras e palavras comuns em endereços ocupam menos espaço.
+// NÃO mude estas listas depois de publicado: links antigos deixariam de abrir.
+{
+const PAL=['Rua ','Avenida ','Av. ','R. ',', ',' de ',' da ',' do ',' dos ',' das ','Belo Horizonte','BH','Contagem','Betim','Ibirité','Nova Lima','Ribeirão das Neves','Santa Luzia','Sabará','Vespasiano','Sarzedo','Centro','Santa ','São ','Santo ','Jardim ','Vila ','Bairro ','Praça ','Rodovia ','apto ','apartamento ','casa ','bloco ','loja ','próximo ','ao lado ','em frente ','Maria ','João ','José ','Ana ','caixa','(31) 9 ','(31) '];
+const LET='\u0001 aeosrindmtlcuvpghbfqzjxkywãçéáíóêõâúôàüAEOSRINDMTLCUVPGHBFQZJXKYWÁÉÍÓÚÂÊÔÃÕÇ0123456789,.-()/ºª:;!?&+\'"°#@%*=_$[]<>\n';
+const PES=[400,190,110,95,90,60,60,55,52,48,42,40,38,35,33,18,24,18,16,16,10,6,8,4,8,3,5,5,8,8,7,6,6,5,3,2,2,2,2,1];
+const SIM=[...PAL.map((s,i)=>[s,i<4?14:i===4?60:i<10?12:i<22?9:5]),...[...LET].map((s,i)=>[s,i<PES.length?PES[i]:i<66?6:i<77?2:i<87?22:i<90?8:1]),['\u0000',2]];
+// árvore de Huffman, sempre igual nos dois lados
+let f=SIM.map(([s,w],i)=>({w,i,s}));let n=SIM.length;
+while(f.length>1){f.sort((a,b)=>a.w-b.w||a.i-b.i);const[a,b]=f.splice(0,2);f.push({w:a.w+b.w,i:n++,a,b})}
+const COD=new Map();(function anda(x,c){if(x.s!==undefined)COD.set(x.s,c);else{anda(x.a,c+'0');anda(x.b,c+'1')}})(f[0],'');
+const ORD=[...PAL].sort((a,b)=>b.length-a.length),A64='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const bin=(v,q)=>BigInt(v).toString(2).padStart(q,'0').slice(-q);
+const escreve=s=>{let o='';for(let i=0;i<s.length;){const p=ORD.find(x=>s.startsWith(x,i));if(p){o+=COD.get(p);i+=p.length;continue}const c=String.fromCodePoint(s.codePointAt(i));o+=c!=='\u0000'&&COD.has(c)?COD.get(c):COD.get('\u0000')+bin(c.codePointAt(0),21);i+=c.length}return o};
+const soma=b=>{let h=7;for(let i=0;i<b.length;i++)h=(h*31+(b[i]==='1'?1:2))%4093;return bin(h,12)};
+const D0=Date.UTC(2026,0,1),CPS=[['rua','bairro','ref','quem']][0];
+Viagem.CARGAS=['Documento','Pacote ou caixa','Compras','Peça ou ferramenta','Presente','Outra coisa'];
+Viagem.novoId=()=>(crypto.getRandomValues(new Uint32Array(1))[0]%2147483648).toString(36).padStart(6,'0');
+Viagem.curto=v=>{const g=p=>{if(!p.gps)return'0';const[a,b]=p.gps.split(',').map(Number);return'1'+bin(Math.round((a+90)*1e5),25)+bin(Math.round((b+180)*1e5),26)};
+  const [a,m,d]=v.dia.split('-').map(Number),h=v.hora?+v.hora.slice(0,2)*60+ +v.hora.slice(3):1440;
+  const b=bin(parseInt(v.id,36)%2147483648,31)+bin(Math.max(0,Viagem.CARGAS.indexOf(v.carga)),3)+(v.volta==='Ida e volta'?'1':'0')+(v.agora?'1':'0')+bin(Math.round((Date.UTC(a,m-1,d)-D0)/864e5),14)+bin(h,11)+bin(v.fone.length>11?v.fone.slice(2):v.fone||0,37)+g(v.saida)+g(v.destino)
+    +escreve([v.nome,v.oque,v.obs,...CPS.map(k=>v.saida[k]),...CPS.map(k=>v.destino[k])].map(x=>x||'').join('\u0001')+'\u0001');
+  let t=soma(b)+b;while(t.length%6)t+='0';return t.match(/.{6}/g).map(x=>A64[parseInt(x,2)]).join('')};
+Viagem.abreCurto=s=>{try{if(!/^[\w-]{20,3000}$/.test(s))return null;const t=[...s].map(c=>bin(A64.indexOf(c),6)).join('');let i=12;const le=q=>{if(i+q>t.length)throw 0;const x=parseInt(t.slice(i,i+q),2);i+=q;return x};
+  const id=le(31).toString(36).padStart(6,'0'),c=le(3),vo=le(1),ag=le(1),di=le(14),h=le(11),fo=String(le(37)),g=()=>le(1)?((le(25)/1e5-90).toFixed(5)+','+(le(26)/1e5-180).toFixed(5)):'';const g1=g(),g2=g();
+  const p=[''];while(p.length<12){let x=f[0];while(x.s===undefined)x=le(1)?x.b:x.a;if(x.s==='\u0001')p.push('');else p[p.length-1]+=x.s==='\u0000'?String.fromCodePoint(le(21)):x.s}
+  if(soma(t.slice(12,i))!==t.slice(0,12)||/1/.test(t.slice(i))||t.length-i>5)return null;
+  const l=(o,gps)=>({rua:p[o],bairro:p[o+1],ref:p[o+2],quem:p[o+3],gps});
+  return Viagem.limpa({id,nome:p[0],oque:p[1],obs:p[2],carga:Viagem.CARGAS[c]||'Transporte',volta:vo?'Ida e volta':'Só ida',agora:!!ag,dia:new Date(D0+di*864e5).toISOString().slice(0,10),hora:h<1440?String(h/60|0).padStart(2,'0')+':'+String(h%60).padStart(2,'0'):'',fone:fo.length<10?'':fo,saida:l(3,g1),destino:l(7,g2)})}catch{return null}};
+}
