@@ -12,7 +12,7 @@ body{margin:0;background:#e9eef6;color:var(--tinta);font:19px/1.4 Albert,system-
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:3px solid #2f7de0;outline-offset:2px}h1:focus,h2:focus{outline:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .w{max-width:640px;margin:auto;padding-inline:16px}
-header{background:var(--navy);color:#fff}header .w{display:flex;align-items:center;gap:14px;padding-block:14px}header img{width:84px;filter:drop-shadow(0 0 7px #fff7)}h1{margin:0;font-size:27px;line-height:1.1;font-weight:800}header span{color:#c9d5ea;font-size:17px}
+header{background:var(--navy);color:#fff}header .w{display:flex;align-items:center;gap:14px;padding-block:14px}.disco{width:84px;height:84px;flex:none;border-radius:50%;background:linear-gradient(#ffd96b,#eda91c);overflow:hidden;display:flex;align-items:flex-end;justify-content:center}.disco img{height:80px;width:auto;max-width:none;display:block}header .m{width:96px;margin-left:auto;filter:brightness(1.35) drop-shadow(0 0 8px #fff9)}h1{margin:0;font-size:27px;line-height:1.1;font-weight:800}header span{color:#c9d5ea;font-size:17px}
 main{padding:18px 16px 130px!important}
 .b{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:60px;padding:6px 16px;border:0;border-radius:14px;background:var(--ouro);color:#1b1503;font-weight:750;font-size:20px;text-decoration:none;text-align:center;line-height:1.15}
 .b.zap{background:#1fae55;color:#04210f}.b.az{background:var(--azul);color:#fff}.b.cl{background:#fff;border:2px solid var(--linha);color:var(--tinta)}
@@ -27,14 +27,15 @@ nav button{background:none;border:0;border-top:5px solid transparent;min-height:
 .bar{display:grid;grid-template-columns:70px 1fr 44px;gap:10px;align-items:center;margin:9px 0}.bar i{display:block;height:26px;border-radius:7px;background:var(--azul);min-width:3px}.bar b{text-align:right}
 label{display:block;font-weight:700;margin:14px 0 6px}input,textarea{width:100%;min-height:60px;border:2px solid var(--linha);border-radius:13px;background:var(--campo);padding:10px 14px;font-size:20px}textarea{min-height:90px}
 .er{color:#a81f1f;font-weight:700;margin:12px 0}.lin{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:13px 0;border-top:1px solid var(--linha)}.lin:first-child{border:0}.lin b{display:block;overflow-wrap:anywhere}.lin small{color:var(--leve);font-size:17px}
-.nada{text-align:center;padding:26px 16px}.nada img{width:96px}
-#jan{position:fixed;inset:0;background:var(--navy);overflow:auto;z-index:10;padding:22px 0 40px}#jan .c{padding:20px 18px}#jan .tp{color:#fff;display:flex;align-items:center;gap:14px;margin-bottom:16px}#jan .tp img{width:70px}#jan .tp h2{margin:0;font-size:30px}#jan .b{margin-top:12px}
+.nada{text-align:center;padding:26px 16px}.nada img{height:210px;width:auto}.num .g{position:relative;overflow:hidden;padding-right:128px;min-height:128px;display:flex;flex-direction:column;justify-content:center}.num .g b{font-size:clamp(28px,9.6vw,44px)}.num .g b.gr{font-size:clamp(23px,7.2vw,40px)}.num .g img{position:absolute;right:4px;bottom:0;height:120px;filter:drop-shadow(0 0 6px #ffd96b99)}
+#jan{position:fixed;inset:0;background:var(--navy);overflow:auto;z-index:10;padding:22px 0 40px}#jan .c{padding:20px 18px}#jan .tp{color:#fff;display:flex;align-items:center;gap:14px;margin-bottom:16px}#jan .disco{width:104px;height:104px}#jan .disco img{height:99px}#jan .tp h2{margin:0;font-size:30px}#jan .b{margin-top:12px}
 #av{position:fixed;left:16px;right:16px;bottom:104px;max-width:608px;margin:auto;background:#17181b;color:#fff;border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:20;font-weight:650}#av .t{color:var(--ouro)}
 .inst{display:grid;grid-template-columns:64px 1fr;gap:6px 14px;align-items:center}.inst img{width:64px;border-radius:15px}.inst .b,.inst .t{grid-column:1/3}
+@media(max-width:359px){header .m{display:none}.num .g{padding-right:92px}.num .g img{height:92px}}
 ol{padding-left:28px}li{margin:12px 0}
 .ex{background:#fbe9b8;color:#4a3503;padding:8px 16px;text-align:center;font-size:16px}
 </style></head><body><p class="ex" id="ex" style="margin:0" hidden>Dados de exemplo, só para você ver como fica.</p>
-<header><div class="w"><img src="../img/moto.webp" alt=""><div><h1>Olá, Paulo!</h1><span id="data"></span></div></div></header>
+<header><div class="w"><span class="disco"><img src="../img/paulo/b-oi.webp" alt=""></span><div><h1>Olá, Paulo!</h1><span id="data"></span></div><img class="m" src="../img/moto.webp" alt=""></div></header>
 <main class="w" id="m"></main>
 <nav aria-label="Partes do painel"><div class="w"><button data-aba="viagens"><img src="../img/caixa.webp" alt="">Viagens</button><button data-aba="clientes"><img src="../img/balao.webp" alt="">Clientes</button><button data-aba="resumo"><img src="../img/dia.webp" alt="">Resumo</button></div></nav>
 <div id="jan" role="dialog" aria-modal="true" aria-labelledby="jt" hidden><div class="w" id="jc"></div></div><div id="av" role="status" hidden></div>
