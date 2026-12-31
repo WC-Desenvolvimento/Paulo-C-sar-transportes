@@ -2,7 +2,7 @@
 {
 const ZAP='5531992522144', CHAVE='paulo_pedidos';
 const $=i=>document.getElementById(i), e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const vazio=()=>({carga:'',oque:'',saida:{},destino:{},volta:'Só ida',dia:'',hora:'',agora:false,nome:'',fone:'',obs:''});
+const vazio=()=>({carga:'',oque:'',saida:{},destino:{},volta:'Só ida',dia:'',hora:'',per:'',agora:false,nome:'',fone:'',obs:''});
 let S=vazio(), erro='';
 const PASSOS=['carga','saida','destino','quando','nome','revisar'];
 const CARGAS=[['Documento','documento'],['Pacote ou caixa','caixa'],['Compras','compras'],['Peça ou ferramenta','peca'],['Presente','presente'],['Outra coisa','outro']];
@@ -11,14 +11,14 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const hoje=()=>iso(new Date()), data=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
 const SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 const diaTxt=s=>{const d=data(s);return SEM[d.getDay()]+', '+d.toLocaleDateString('pt-BR')};
-const quando=()=>S.agora?'Hoje, o quanto antes':diaTxt(S.dia)+', às '+S.hora;
+const quando=()=>S.agora?'Hoje, o quanto antes':diaTxt(S.dia)+', '+Viagem.quando(S);
 const lugar=l=>[l.rua,l.bairro].filter(Boolean).join(', ')||(l.gps?'Localização marcada no mapa':'');
 const ponto=l=>l.gps||[l.rua,l.bairro].filter(Boolean).join(', ');
 const rota=()=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(ponto(S.saida))+'&destination='+encodeURIComponent(ponto(S.destino));
 const um=s=>String(s||'').replace(/\s+/g,' ').trim();
 // Endereço do painel do Paulo. Dentro do Claude não há endereço público, então o link não entra.
 const PAINEL=/claude|localhost\.frame/.test(location.hostname)?'':new URL('painel/',location.href.split('#')[0]).href;
-const viagem=()=>Viagem.limpa({...S,id:S.id||(S.id=Viagem.novoId()),dia:S.agora?hoje():S.dia,hora:S.agora?'':S.hora});
+const viagem=()=>Viagem.limpa({...S,id:S.id||(S.id=Viagem.novoId()),dia:S.agora?hoje():S.dia,hora:S.agora?'':S.hora,per:S.agora||S.hora?'':S.per});
 function texto(){
   const l=(t,p)=>[`*${t}:* ${um(lugar(p))}`,p.ref?'Referência: '+um(p.ref):'',p.quem?'Falar com: '+um(p.quem):''].filter(Boolean).join('\n');
   return ['*NOVO PEDIDO DE TRANSPORTE*',`*Cliente:* ${um(S.nome)}\n*WhatsApp:* ${Viagem.fone(S.fone)}`,`*O que levar:* ${S.carga}${S.oque?' ('+um(S.oque)+')':''}`,l('SAI DE',S.saida),l('VAI PARA',S.destino),`*Quando:* ${quando()}`,`*Viagem:* ${S.volta}`,S.obs?`*Observação:* ${um(S.obs)}`:'',PAINEL?'*Paulo, toque para salvar:*\n'+PAINEL+'#'+Viagem.curto(viagem()):'',S.saida.gps?'*Local exato de saída:*\nhttps://maps.google.com/?q='+S.saida.gps:''].filter(Boolean).join('\n\n');
@@ -29,7 +29,7 @@ $('direto').href=zap('Olá, Paulo! Quero falar sobre um transporte.');
 const falta={
  carga:()=>S.carga?'':'Toque em uma das imagens para continuar.',
  saida:()=>end(S.saida), destino:()=>end(S.destino),
- quando(){if(S.agora)return'';if(!S.dia)return'Escolha o dia.';if(S.dia<hoje())return'Esse dia já passou. Escolha outro.';if(!S.hora)return'Escolha a hora.';
+ quando(){if(S.agora)return'';if(!S.dia)return'Escolha o dia.';if(S.dia<hoje())return'Esse dia já passou. Escolha outro.';if(!S.hora&&!S.per)return pers?'Escolha a hora.':'Escolha o horário.';if(!S.hora)return perPassou(S.per)?'Esse horário já passou. Escolha outro.':'';
   const n=new Date();if(S.dia===hoje()&&S.hora<String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'))return'Essa hora já passou. Escolha outra.';return''},
  nome:()=>!um(S.nome)?'Escreva seu nome para o Paulo saber quem pediu.':/^\d{10,11}$/.test(S.fone)?'':'Escreva seu WhatsApp com o DDD.', revisar:()=>''};
 function end(l){if(l.gps)return'';if(!um(l.rua))return'Escreva a rua e o número.';if(!um(l.bairro))return'Escreva o bairro e a cidade.';return''}
@@ -44,10 +44,12 @@ ${k==='saida'?`<button class="gps" id="gps" ${l.gps?'data-ok':''}><img src="img/
 ${campo('rua','Rua e número',l.rua,'Ex.: Rua das Flores, 120','autocomplete="off" maxlength="120"')}${campo('bairro','Bairro e cidade',l.bairro,'Ex.: Centro, Ibirité','autocomplete="off" maxlength="100"')}
 <details ${l.ref||l.quem?'open':''}><summary>Colocar ponto de referência ou contato</summary>${campo('ref','Ponto de referência',l.ref,'Ex.: ao lado da padaria','maxlength="120"')}${campo('quem','Com quem falar nesse lugar',l.quem,'Nome e telefone','maxlength="80"')}</details>`};
 // Calendário e relógio próprios: a janela do celular corta o botão de confirmar em alguns aparelhos.
-let mesCal='',maisH=false;
+let mesCal='',maisH=false,pers=false;
 const d2=n=>String(n).padStart(2,'0');
 const passou=(h,m)=>{const n=new Date();return S.dia===hoje()&&h*60+m<n.getHours()*60+n.getMinutes()};
 const QUARTOS=[0,15,30,45];
+const perPassou=p=>{const n=new Date();return S.dia===hoje()&&n.getHours()*60+n.getMinutes()>=(p==='N'?1320:Viagem.PERIODOS[p][3])};
+const horario=()=>`<label id="lp">Qual horário?</label><div class="per" role="group" aria-labelledby="lp">${[['M','manha','6h às 12h'],['T','tarde','12h às 18h'],['N','noite','depois das 18h'],['D','dia','o Paulo escolhe']].map(([p,i,s])=>`<button data-per="${p}" aria-pressed="${!pers&&!S.hora&&S.per===p}" ${perPassou(p)?'disabled':''}><img src="img/${i}.webp" alt=""><span>${Viagem.PERIODOS[p][0]}<small>${s}</small></span></button>`).join('')}<button id="pers" class="tt" aria-pressed="${pers||!!S.hora}"><img src="img/hora.webp" alt=""><span>Escolher a hora certa</span></button></div>${pers||S.hora?relogio():''}`;
 function calendario(){const h=hoje(),m=mesCal||(S.dia||h).slice(0,7),[a,b]=m.split('-').map(Number),n=new Date(a,b,0).getDate(),vz=new Date(a,b-1,1).getDay(),mv=k=>iso(new Date(a,b-1+k,1)).slice(0,7),lim=iso(new Date(new Date().getFullYear()+1,new Date().getMonth(),1)).slice(0,7);
   return `<div class="cal"><div class="mes"><button data-mes="${mv(-1)}" aria-label="Mês anterior" ${m<=h.slice(0,7)?'disabled':''}>‹</button><b>${new Date(a,b-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</b><button data-mes="${mv(1)}" aria-label="Próximo mês" ${m>=lim?'disabled':''}>›</button></div><div class="sem">${['D','S','T','Q','Q','S','S'].map(x=>`<span aria-hidden="true">${x}</span>`).join('')}${'<span></span>'.repeat(vz)}${[...Array(n)].map((_,i)=>{const d=m+'-'+d2(i+1);return `<button data-dia="${d}" data-cal aria-label="${diaTxt(d)}" aria-pressed="${S.dia===d}" ${d<h?'disabled':''}>${i+1}</button>`}).join('')}</div></div>`}
 function relogio(){const [h,m]=S.hora?S.hora.split(':').map(Number):[-1,-1],hs=[...Array(24).keys()].map(i=>(i+6)%24),ver=maisH||(h>=0&&(h<6||h>21))?hs:hs.slice(0,16);
@@ -61,13 +63,13 @@ const TELA={
 <button class="gps" id="agora" aria-pressed="${S.agora}" ${S.agora?'data-ok':''}><img src="img/${S.agora?'ok':'agora'}.webp" alt=""><span>${S.agora?'Hoje, o quanto antes. Toque para mudar':'Hoje, o quanto antes'}</span></button>
 <div ${S.agora?'hidden':''}><label id="ld">Ou escolha o dia</label><div class="dias" role="group" aria-labelledby="ld">${ds.map((d,i)=>`<button data-dia="${iso(d)}" aria-pressed="${S.dia===iso(d)}">${i===0?'Hoje':i===1?'Amanhã':SEM[d.getDay()].slice(0,3)}<b>${d.getDate()}</b></button>`).join('')}<button id="outro" aria-pressed="${!!mesCal||(!!S.dia&&S.dia>iso(ds[6]))}">Outro dia<b aria-hidden="true">+</b></button></div>
 ${mesCal||(S.dia&&S.dia>iso(ds[6]))?calendario():''}
-${S.dia?relogio():''}</div>`},
+${S.dia?horario():''}</div>`},
  nome:()=>`${guia('oi','Qual é o seu nome?','Assim eu sei com quem falar.')}${campo('nome','Seu nome',S.nome,'Ex.: Maria Souza','autocomplete="name" maxlength="60"')}${campo('fone','Seu WhatsApp, com DDD',S.fone?Viagem.fone(S.fone):'','Ex.: (31) 9 9999-9999','type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20"')}<label for="obs">Algum recado para o Paulo? <small>(opcional)</small></label><textarea id="obs" maxlength="300" placeholder="Ex.: é frágil, cuidado">${e(S.obs)}</textarea>`,
  revisar(){const li=(i,t,v,p)=>`<div><img src="img/${i}.webp" alt=""><div><small>${t}</small><b>${e(v)}</b></div><button class="t" data-ir="${p}" aria-label="Mudar: ${t}">Mudar</button></div>`;
   return `${guia('prancheta','Está tudo certo?','Confira e envie.')}<p class="sub">O Paulo combina o valor com você na conversa e guarda este pedido no celular dele, para organizar as viagens.</p><div class="res">${li((CARGAS.find(c=>c[0]===S.carga)||[0,'caixa'])[1],'O que levar',S.carga+(S.oque?' ('+S.oque+')':''),'carga')}${li('saida','Sai de',lugar(S.saida),'saida')}${li('chegada','Vai para',lugar(S.destino)+(S.volta==='Só ida'?'':' (ida e volta)'),'destino')}${li('dia','Quando',quando(),'quando')}${li('balao','Nome',S.nome+', '+Viagem.fone(S.fone)+(S.obs?'. Recado: '+S.obs:''),'nome')}</div><p style="text-align:center;margin:8px 0 0"><a class="t" style="display:inline-flex;align-items:center;color:var(--azul)" href="${e(rota())}" target="_blank" rel="noopener">Conferir a rota no mapa</a></p>`},
  enviado:()=>`<div class="fim"><img src="img/paulo/joia2.webp" alt=""><h2 tabindex="-1">Agora toque em enviar no WhatsApp</h2><p class="sub">A mensagem já está escrita. O Paulo só recebe depois que você tocar em enviar.</p><a class="b zap" href="${e(zap(texto()))}" target="_blank" rel="noopener">Abrir o WhatsApp de novo</a><button class="b" id="novo">Fazer outro pedido</button><button class="t" id="limpa" style="margin-top:10px">Apagar meus dados deste aparelho</button></div>`};
 
-TELA.pedidos=()=>{const a=ler();return `${guia('folga','Meus pedidos','Ficam guardados só neste aparelho.')}${a.map((v,i)=>`<div class="ped"><img src="img/${(CARGAS.find(c=>c[0]===v.carga)||[0,'caixa'])[1]}.webp" alt=""><div><b>${e(lugar(v.saida))}</b><b>para ${e(lugar(v.destino))}</b><small>${e(diaTxt(v.dia))}${v.hora?', às '+e(v.hora):''}</small><button class="b" data-rep="${i}">Pedir de novo</button></div></div>`).join('')||'<p>Você ainda não fez nenhum pedido neste aparelho.</p>'}${a.length?'<button class="t" id="limpa" style="width:100%;margin-top:10px">Apagar meus pedidos deste aparelho</button>':''}`};
+TELA.pedidos=()=>{const a=ler();return `${guia('folga','Meus pedidos','Ficam guardados só neste aparelho.')}${a.map((v,i)=>`<div class="ped"><img src="img/${(CARGAS.find(c=>c[0]===v.carga)||[0,'caixa'])[1]}.webp" alt=""><div><b>${e(lugar(v.saida))}</b><b>para ${e(lugar(v.destino))}</b><small>${e(diaTxt(v.dia))}${Viagem.quando(v)&&!v.agora?', '+e(Viagem.quando(v)):''}</small><button class="b" data-rep="${i}">Pedir de novo</button></div></div>`).join('')||'<p>Você ainda não fez nenhum pedido neste aparelho.</p>'}${a.length?'<button class="t" id="limpa" style="width:100%;margin-top:10px">Apagar meus pedidos deste aparelho</button>':''}`};
 TELA.instalar=()=>`${guia('joia','Instalar no celular','Fica fácil me chamar.')}<ol class="passos">${(Instalar.iphone()?['Abra esta página no <b>Safari</b>.','Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).','Escolha <b>Adicionar à Tela de Início</b>.']:['Abra esta página no <b>Chrome</b>.','Toque nos <b>três pontinhos</b>, no canto de cima.','Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.']).map(x=>'<li>'+x+'</li>').join('')}</ol><button class="b" data-ir="inicio">Entendi</button>`;
 Instalar.mudou=()=>{$('inst').hidden=!Instalar.pode()||Instalar.feito};Instalar.mudou();
 $('inst').onclick=async()=>{if(!await Instalar.tenta())ir('instalar')};
@@ -95,12 +97,14 @@ addEventListener('hashchange',()=>mostrar());
 $('volta').onclick=()=>{const i=PASSOS.indexOf(atual());revendo=false;ir(atual()==='enviado'?'revisar':i>0?PASSOS[i-1]:'inicio')};
 $('rep').onclick=()=>ir('pedidos');
 document.addEventListener('click',ev=>{const b=ev.target.closest('button,a');if(!b)return;const d=b.dataset;
-  if(d.ir){if(b.closest('#ini')){const u=ler()[0];S={...vazio(),nome:u?.nome||S.nome,fone:u?.fone||S.fone}}revendo=atual()==='revisar';ir(d.ir)}
+  if(d.ir){if(b.closest('#ini')){pers=false;const u=ler()[0];S={...vazio(),nome:u?.nome||S.nome,fone:u?.fone||S.fone}}revendo=atual()==='revisar';ir(d.ir)}
   else if(d.carga){S.carga=d.carga;document.querySelectorAll('[data-carga]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('er').textContent='';rosto()}
   else if(d.volta){S.volta=d.volta;document.querySelectorAll('[data-volta]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
-  else if(d.dia){S.dia=d.dia;mesCal='cal' in d?d.dia.slice(0,7):'';if(S.hora&&passou(...S.hora.split(':').map(Number)))S.hora='';refaz(`[data-dia="${d.dia}"]`)}
+  else if(d.dia){S.dia=d.dia;mesCal='cal' in d?d.dia.slice(0,7):'';if(S.hora&&passou(...S.hora.split(':').map(Number)))S.hora='';if(S.per&&perPassou(S.per))S.per='';refaz(`[data-dia="${d.dia}"]`)}
   else if(d.mes){mesCal=d.mes;refaz('.mes b')}
-  else if(d.h){const h=+d.h,m=S.hora?+S.hora.slice(3):0;S.hora=d2(h)+':'+d2(passou(h,m)?QUARTOS.find(x=>!passou(h,x)):m);refaz(`[data-h="${h}"]`);document.querySelector('.mi')?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else if(d.per){S.per=d.per;S.hora='';pers=false;refaz(`[data-per="${d.per}"]`)}
+  else if(b.id==='pers'){pers=true;S.per='';refaz('#pers');document.querySelector('.horas')?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else if(d.h){S.per='';const h=+d.h,m=S.hora?+S.hora.slice(3):0;S.hora=d2(h)+':'+d2(passou(h,m)?QUARTOS.find(x=>!passou(h,x)):m);refaz(`[data-h="${h}"]`);document.querySelector('.mi')?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
   else if(d.m){S.hora=S.hora.slice(0,3)+d2(+d.m);refaz(`[data-m="${+d.m}"]`)}
   else if(b.id==='maish'){maisH=true;refaz('[data-h="22"]')}
   else if(b.id==='outro'){const n=new Date();n.setDate(n.getDate()+7);S.dia='';mesCal=iso(n).slice(0,7);refaz('#outro')}
@@ -108,8 +112,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,a');if(
   else if(b.id==='seg')seguir();
   else if(b.id==='gps')localizar(S[atual()]);
   else if(b.id==='env'){try{const v=viagem();localStorage.setItem(CHAVE,JSON.stringify([v,...ler().filter(x=>x.id!==v.id)].slice(0,60)))}catch{}setTimeout(()=>ir('enviado'),400)}
-  else if(d.rep){const u=ler()[d.rep];if(u){S={...vazio(),...u,id:'',dia:'',hora:'',agora:false};revendo=false;ir('quando')}}
-  else if(b.id==='novo'){S={...vazio(),nome:S.nome,fone:S.fone};ir('carga')}
+  else if(d.rep){const u=ler()[d.rep];if(u){S={...vazio(),...u,id:'',dia:'',hora:'',per:'',agora:false};pers=false;revendo=false;ir('quando')}}
+  else if(b.id==='novo'){pers=false;S={...vazio(),nome:S.nome,fone:S.fone};ir('carga')}
   else if(b.id==='limpa'&&!b.dataset.sim){b.dataset.sim=1;b.textContent='Toque de novo para apagar de vez'}
   else if(b.id==='limpa'){try{localStorage.removeItem(CHAVE)}catch{}S=vazio();ir('inicio')}
 });
