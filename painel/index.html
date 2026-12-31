@@ -32,11 +32,12 @@ label{display:block;font-weight:700;margin:14px 0 6px}input,textarea{width:100%;
 #av{position:fixed;left:16px;right:16px;bottom:104px;max-width:608px;margin:auto;background:#17181b;color:#fff;border-radius:14px;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:20;font-weight:650}#av .t{color:var(--ouro)}
 .inst{display:grid;grid-template-columns:64px 1fr;gap:6px 14px;align-items:center}.inst img{width:64px;border-radius:15px}.inst .b,.inst .t{grid-column:1/3}
 @media(max-width:359px){header .m{display:none}.num .g{padding-right:92px}.num .g img{height:92px}}
+#fora{text-align:center;padding-top:34px!important;max-width:480px}#fora img{height:270px;max-width:100%}#fora h1{font-size:31px;margin:16px 0 12px}#fora p{margin:0 0 14px}#fora .b{margin-top:12px}#fora small{display:block;margin-top:26px;color:var(--leve);font-size:16px}
 ol{padding-left:28px}li{margin:12px 0}
 .ex{background:#fbe9b8;color:#4a3503;padding:8px 16px;text-align:center;font-size:16px}
 </style></head><body><p class="ex" id="ex" style="margin:0" hidden>Dados de exemplo, só para você ver como fica.</p>
-<header><div class="w"><span class="disco"><img src="../img/paulo/b-oi.webp" alt=""></span><div><h1>Olá, Paulo!</h1><span id="data"></span></div><img class="m" src="../img/moto.webp" alt=""></div></header>
-<main class="w" id="m"></main>
-<nav aria-label="Partes do painel"><div class="w"><button data-aba="viagens"><img src="../img/caixa.webp" alt="">Viagens</button><button data-aba="clientes"><img src="../img/balao.webp" alt="">Clientes</button><button data-aba="resumo"><img src="../img/dia.webp" alt="">Resumo</button></div></nav>
+<main class="w" id="fora" hidden></main><header data-dono hidden><div class="w"><span class="disco"><img src="../img/paulo/b-oi.webp" alt=""></span><div><h1>Olá, Paulo!</h1><span id="data"></span></div><img class="m" src="../img/moto.webp" alt=""></div></header>
+<main class="w" id="m" data-dono hidden></main>
+<nav aria-label="Partes do painel" data-dono hidden><div class="w"><button data-aba="viagens"><img src="../img/caixa.webp" alt="">Viagens</button><button data-aba="clientes"><img src="../img/balao.webp" alt="">Clientes</button><button data-aba="resumo"><img src="../img/dia.webp" alt="">Resumo</button></div></nav>
 <div id="jan" role="dialog" aria-modal="true" aria-labelledby="jt" hidden><div class="w" id="jc"></div></div><div id="av" role="status" hidden></div>
 <script src="../instalar.js"></script><script src="../viagem.js"></script><script src="painel.js"></script></body></html>

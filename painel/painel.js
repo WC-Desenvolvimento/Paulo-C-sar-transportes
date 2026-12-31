@@ -39,7 +39,7 @@ ${!EX&&Instalar.pode()&&!Instalar.feito?`<button class="b cl" id="inst">${Instal
 const DEPOIS='paulo_depois',le=k=>{try{return localStorage.getItem(k)}catch{return null}};
 const convite=()=>!EX&&Instalar.pode()&&!Instalar.feito&&!le(DEPOIS)?`<div class="c inst"><img src="icone-192.png" alt=""><div><b>${Instalar.iphone()?'Deixe o painel sempre à mão':'Coloque o painel na tela do seu celular'}</b></div><button class="b" id="inst">${Instalar.iphone()?'Ver como':'Instalar'}</button><button class="t" id="depois">Agora não</button></div>`:'';
 const comoInstala=()=>janela('joia',Instalar.iphone()?'Guardar no iPhone':'Instalar no celular',`<div class="c"><ol style="margin-top:0">${(Instalar.iphone()?['Abra o painel no <b>Safari</b>.','Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).','Escolha <b>Adicionar aos Favoritos</b>.']:['Abra o painel no <b>Chrome</b>.','Toque nos <b>três pontinhos</b>, no canto de cima.','Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.']).map(x=>'<li>'+x+'</li>').join('')}</ol>${Instalar.iphone()?'<p>No iPhone, não use “Adicionar à Tela de Início”: as viagens ficariam separadas em dois lugares.</p>':''}<button class="b" data-fecha>Entendi</button></div>`);
-Instalar.mudou=()=>{if($('jan').hidden&&$('m').children.length&&aba!=='clientes')desenha()};
+Instalar.mudou=()=>{if(dono()&&$('jan').hidden&&$('m').children.length&&aba!=='clientes')desenha()};
 const ultima=()=>{try{const d=localStorage.getItem(COPIA);return d?'Última cópia: '+dt(d).toLocaleDateString('pt-BR'):'Você ainda não guardou nenhuma cópia.'}catch{return''}};
 function desenha(foco){$('m').innerHTML=TELA[aba]();document.querySelectorAll('[data-aba]').forEach(b=>b.dataset.aba===aba?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));if(foco){scrollTo(0,0);$('m').querySelector('h2').focus({preventScroll:true})}}
 const janela=(img,t,h)=>{$('jc').innerHTML=`<div class="tp"><span class="disco"><img src="../img/paulo/b-${img}.webp" alt=""></span><h2 id="jt" tabindex="-1">${t}</h2></div>${h}`;$('jan').hidden=false;$('jan').scrollTop=0;document.body.style.overflow='hidden';$('jt').focus({preventScroll:true})};
@@ -73,12 +73,26 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b
 document.addEventListener('input',ev=>{if(ev.target.id==='busca'){busca=ev.target.value;const p=ev.target.selectionStart;desenha();$('busca').focus();try{$('busca').setSelectionRange(p,p)}catch{}}});
 document.addEventListener('change',ev=>{if(ev.target.id==='traz'&&ev.target.files[0]){traz(ev.target.files[0]);ev.target.value=''}});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('jan').hidden)fecha()});
-addEventListener('storage',ev=>{if(ev.key===CHAVE){carrega();if($('jan').hidden)desenha()}});
+addEventListener('storage',ev=>{if(ev.key===CHAVE&&dono()){carrega();if($('jan').hidden)desenha()}});
 function doLink(){const m=/^#(v=)?([\w.-]{12,})$/.exec(location.hash);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch{}const v=m[1]?Viagem.decodifica(m[2]):Viagem.abreCurto(m[2]);v?chegou(v):avisa('Este link veio incompleto. Peça para o cliente enviar de novo.')}
-addEventListener('hashchange',doLink);
+addEventListener('hashchange',()=>/^#ativar-/.test(location.hash)?comeca():dono()?doLink():trancado());
 function exemplo(){const D=n=>{const d=new Date();d.setDate(d.getDate()+n);return Viagem.hoje(d)},M=(n,k)=>{const d=new Date();return Viagem.hoje(new Date(d.getFullYear(),d.getMonth()-n,k))};
   const c=[['Maria Souza','31900000001'],['Oficina do Beto','31900000002'],['Ana Lima','31900000003'],['Padaria Sol','31900000004']];let i=0;const x=(k,dia,hora,o)=>({id:'ex'+ ++i,nome:c[k][0],fone:c[k][1],carga:['Pacote ou caixa','Peça ou ferramenta','Documento','Compras'][k],oque:'',saida:{rua:'Rua Exemplo, '+(10*i),bairro:'Centro, Ibirité',ref:'',quem:'',gps:''},destino:{rua:'Avenida Modelo, '+(100+i),bairro:'Belo Horizonte',ref:'',quem:'',gps:''},volta:'Só ida',dia,hora,agora:false,obs:'',feita:'',valor:0,muda:i,fora:false,...o});
   const a=[x(0,D(0),'14:30',{oque:'caixa média',obs:'É frágil',valor:35}),x(1,D(1),'09:00',{volta:'Ida e volta'})];[3,5,4,7,6,8].forEach((q,m)=>{for(let j=0;j<q;j++){const d=m===5?M(0,Math.max(1,new Date().getDate()-j)):M(5-m,3+j*3);a.push(x((m+j)%4,d,'10:00',{feita:d,valor:[30,45,25,60][(m+j)%4]}))}});return a}
+// O painel só abre no aparelho do Paulo. Ele libera uma vez, com o link de ativação; aqui fica só a impressão (hash) da chave.
+const DONO='paulo_dono',MARCA='68b4c28ba1deb9c878c007053e0e7151b2a001cff6d749f903b395a7a2d829bb';
+const dono=()=>EX||le(DONO)===MARCA||V.length>0;
+async function ativa(){const m=/^#ativar-([a-z0-9]{20})$/.exec(location.hash);if(!m)return false;
+  try{history.replaceState(null,'',location.pathname)}catch{}
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('painel-paulo:'+m[1]));
+  if([...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')!==MARCA)return false;
+  try{localStorage.setItem(DONO,MARCA)}catch{}return le(DONO)===MARCA}
+function trancado(){try{history.replaceState(null,'',location.pathname)}catch{}
+  $('fora').innerHTML=`<img src="../img/paulo/joia.webp" alt=""><h1 tabindex="-1">Este link é só para o Paulo</h1><p>Ele usa para guardar o seu pedido. Você não precisa fazer nada aqui.</p><p>Já enviou a mensagem? Então é só esperar a resposta do Paulo no WhatsApp.</p><a class="b zap" href="${e(Viagem.zap('31992522144','Olá, Paulo!'))}" target="_blank" rel="noopener">Falar com o Paulo</a><a class="b cl" href="../">Fazer um pedido</a><small>É o Paulo? Abra primeiro o link de ativação que você recebeu.</small>`;$('fora').hidden=false}
+async function comeca(){const novo=await ativa();if(!dono())return trancado();
+  try{if(!EX&&le(DONO)!==MARCA)localStorage.setItem(DONO,MARCA)}catch{}
+  document.querySelectorAll('[data-dono]').forEach(x=>x.hidden=false);$('fora').hidden=true;desenha();doLink();
+  if(novo)janela('joia2','Painel liberado!','<div class="c"><p style="margin-top:0">Este celular agora é o do painel. Quando chegar um pedido no WhatsApp, é só tocar no link dele.</p><button class="b" data-fecha>Entendi</button></div>')}
 $('data').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});$('ex').hidden=!EX;
-carrega();desenha();doLink();
+carrega();comeca();
 }
