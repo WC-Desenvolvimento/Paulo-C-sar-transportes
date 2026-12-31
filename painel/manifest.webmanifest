@@ -1,1 +1,29 @@
-{"name": "Minhas viagens", "short_name": "Viagens", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f2c14b", "theme_color": "#0b1f3f", "lang": "pt-BR", "icons": [{"src": "icone-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "icone-512.png", "sizes": "512x512", "type": "image/png"}, {"src": "icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]}
+{
+ "name": "Paulo: minhas viagens",
+ "short_name": "Minhas viagens",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#17181b",
+ "theme_color": "#17181b",
+ "lang": "pt-BR",
+ "icons": [
+  {
+   "src": "icone-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "icone-mask.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "/Paulo-C-sar-transportes/painel/"
+}

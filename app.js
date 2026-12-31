@@ -55,10 +55,13 @@ const TELA={
  enviado:()=>`<div class="fim"><img src="img/ok.webp" alt=""><h2 tabindex="-1">Agora toque em enviar no WhatsApp</h2><p class="sub">A mensagem já está escrita. O Paulo só recebe depois que você tocar em enviar.</p><a class="b zap" href="${e(zap(texto()))}" target="_blank" rel="noopener">Abrir o WhatsApp de novo</a><button class="b" id="novo">Fazer outro pedido</button><button class="t" id="limpa" style="margin-top:10px">Apagar meus dados deste aparelho</button></div>`};
 
 TELA.pedidos=()=>{const a=ler();return `<h2 tabindex="-1">Meus pedidos</h2><p class="sub">Ficam guardados só neste aparelho.</p>${a.map((v,i)=>`<div class="ped"><img src="img/${(CARGAS.find(c=>c[0]===v.carga)||[0,'caixa'])[1]}.webp" alt=""><div><b>${e(lugar(v.saida))}</b><b>para ${e(lugar(v.destino))}</b><small>${e(diaTxt(v.dia))}${v.hora?', às '+e(v.hora):''}</small><button class="b" data-rep="${i}">Pedir de novo</button></div></div>`).join('')||'<p>Você ainda não fez nenhum pedido neste aparelho.</p>'}${a.length?'<button class="t" id="limpa" style="width:100%;margin-top:10px">Apagar meus pedidos deste aparelho</button>':''}`};
+TELA.instalar=()=>`<div class="cab"><img src="icone-192.png" alt="" style="border-radius:15px"><div><h2 tabindex="-1">Instalar no celular</h2></div></div><ol class="passos">${(Instalar.iphone()?['Abra esta página no <b>Safari</b>.','Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima).','Escolha <b>Adicionar à Tela de Início</b>.']:['Abra esta página no <b>Chrome</b>.','Toque nos <b>três pontinhos</b>, no canto de cima.','Escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.']).map(x=>'<li>'+x+'</li>').join('')}</ol><button class="b" data-ir="inicio">Entendi</button>`;
+Instalar.mudou=()=>{$('inst').hidden=!Instalar.pode()||Instalar.feito};Instalar.mudou();
+$('inst').onclick=async()=>{if(!await Instalar.tenta())ir('instalar')};
 const atual=()=>location.hash.slice(1);
 function mostrar(foco=true){
   let p=atual(); if(!TELA[p]){ $('ini').hidden=false;$('app').hidden=true;const n=ler().length;$('rep').hidden=!n;$('rep').textContent=`Meus pedidos (${n})`;return }
-  const fora=p==='enviado'||p==='pedidos',i=PASSOS.indexOf(p),ate=p==='enviado'?PASSOS.length:Math.max(i,0);
+  const fora=p==='enviado'||p==='pedidos'||p==='instalar',i=PASSOS.indexOf(p),ate=p==='enviado'?PASSOS.length:Math.max(i,0);
   for(let k=0;k<ate;k++) if(falta[PASSOS[k]]()){location.replace('#'+(k?PASSOS[k]:'carga'));return}
   $('ini').hidden=true;$('app').hidden=false;
   $('passo').textContent=fora?'':`Passo ${i+1} de ${PASSOS.length}`;
