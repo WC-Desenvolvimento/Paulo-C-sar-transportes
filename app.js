@@ -43,6 +43,15 @@ const local=(k,tit,pose,sub)=>{const l=S[k];return `${guia(pose,tit,sub)}
 ${k==='saida'?`<button class="gps" id="gps" ${l.gps?'data-ok':''}><img src="img/${l.gps?'ok':'mapa'}.webp" alt=""><span>${l.gps?'Localização marcada. Toque para tirar':'Usar minha localização'}</span></button><p class="av" id="avgps" role="status">${l.gps?'Se puder, escreva também o endereço, para ajudar o Paulo.':'Ou escreva o endereço:'}</p>`:''}
 ${campo('rua','Rua e número',l.rua,'Ex.: Rua das Flores, 120','autocomplete="off" maxlength="120"')}${campo('bairro','Bairro e cidade',l.bairro,'Ex.: Centro, Ibirité','autocomplete="off" maxlength="100"')}
 <details ${l.ref||l.quem?'open':''}><summary>Colocar ponto de referência ou contato</summary>${campo('ref','Ponto de referência',l.ref,'Ex.: ao lado da padaria','maxlength="120"')}${campo('quem','Com quem falar nesse lugar',l.quem,'Nome e telefone','maxlength="80"')}</details>`};
+// Calendário e relógio próprios: a janela do celular corta o botão de confirmar em alguns aparelhos.
+let mesCal='',maisH=false;
+const d2=n=>String(n).padStart(2,'0');
+const passou=(h,m)=>{const n=new Date();return S.dia===hoje()&&h*60+m<n.getHours()*60+n.getMinutes()};
+const QUARTOS=[0,15,30,45];
+function calendario(){const h=hoje(),m=mesCal||(S.dia||h).slice(0,7),[a,b]=m.split('-').map(Number),n=new Date(a,b,0).getDate(),vz=new Date(a,b-1,1).getDay(),mv=k=>iso(new Date(a,b-1+k,1)).slice(0,7),lim=iso(new Date(new Date().getFullYear()+1,new Date().getMonth(),1)).slice(0,7);
+  return `<div class="cal"><div class="mes"><button data-mes="${mv(-1)}" aria-label="Mês anterior" ${m<=h.slice(0,7)?'disabled':''}>‹</button><b>${new Date(a,b-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</b><button data-mes="${mv(1)}" aria-label="Próximo mês" ${m>=lim?'disabled':''}>›</button></div><div class="sem">${['D','S','T','Q','Q','S','S'].map(x=>`<span aria-hidden="true">${x}</span>`).join('')}${'<span></span>'.repeat(vz)}${[...Array(n)].map((_,i)=>{const d=m+'-'+d2(i+1);return `<button data-dia="${d}" data-cal aria-label="${diaTxt(d)}" aria-pressed="${S.dia===d}" ${d<h?'disabled':''}>${i+1}</button>`}).join('')}</div></div>`}
+function relogio(){const [h,m]=S.hora?S.hora.split(':').map(Number):[-1,-1],hs=[...Array(24).keys()].map(i=>(i+6)%24),ver=maisH||(h>=0&&(h<6||h>21))?hs:hs.slice(0,16);
+  return `<label id="lh">Que horas?</label><div class="horas" role="group" aria-labelledby="lh">${ver.map(x=>`<button data-h="${x}" aria-pressed="${x===h}" ${passou(x,45)?'disabled':''}>${x}h</button>`).join('')}</div>${ver.length<24?'<button class="t" id="maish" style="color:var(--azul)">Mais cedo ou mais tarde</button>':''}${h>=0?`<label id="lm">Minutos</label><div class="horas mi" role="group" aria-labelledby="lm">${[...new Set([...QUARTOS,m])].sort((a,b)=>a-b).map(x=>`<button data-m="${x}" aria-pressed="${x===m}" ${passou(h,x)?'disabled':''}>${h}h${d2(x)}</button>`).join('')}</div>`:''}`}
 const TELA={
  carga:()=>`${guia('capacete','O que vamos levar?','Toque na imagem.')}<div class="op">${CARGAS.map(([n,i])=>`<button data-carga="${n}" aria-pressed="${S.carga===n}"><img src="img/${i}.webp" alt="">${n}</button>`).join('')}</div>${campo('oque','Quer explicar melhor? <small>(opcional)</small>',S.oque,'Ex.: caixa média, uns 5 kg','maxlength="120"')}`,
  saida:()=>local('saida','De onde sai?','saindo','Eu vou até lá buscar.'),
@@ -50,9 +59,9 @@ const TELA={
  quando(){const ds=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return d});
   return `${guia('espera','Que dia e que horas?','O horário fica combinado quando eu responder.')}
 <button class="gps" id="agora" aria-pressed="${S.agora}" ${S.agora?'data-ok':''}><img src="img/${S.agora?'ok':'agora'}.webp" alt=""><span>${S.agora?'Hoje, o quanto antes. Toque para mudar':'Hoje, o quanto antes'}</span></button>
-<div ${S.agora?'hidden':''}><label id="ld">Ou escolha o dia</label><div class="dias" role="group" aria-labelledby="ld">${ds.map((d,i)=>`<button data-dia="${iso(d)}" aria-pressed="${S.dia===iso(d)}">${i===0?'Hoje':i===1?'Amanhã':SEM[d.getDay()].slice(0,3)}<b>${d.getDate()}</b></button>`).join('')}<button id="outro" aria-pressed="${!!S.dia&&S.dia>iso(ds[6])}">Outro dia<b aria-hidden="true">+</b></button></div>
-<div id="cxd" ${S.dia&&S.dia>iso(ds[6])?'':'hidden'}><label for="dia">Data</label><input id="dia" type="date" min="${hoje()}" value="${S.dia}"></div>
-<label for="hora">Hora</label><input id="hora" type="time" value="${S.hora}"></div>`},
+<div ${S.agora?'hidden':''}><label id="ld">Ou escolha o dia</label><div class="dias" role="group" aria-labelledby="ld">${ds.map((d,i)=>`<button data-dia="${iso(d)}" aria-pressed="${S.dia===iso(d)}">${i===0?'Hoje':i===1?'Amanhã':SEM[d.getDay()].slice(0,3)}<b>${d.getDate()}</b></button>`).join('')}<button id="outro" aria-pressed="${!!mesCal||(!!S.dia&&S.dia>iso(ds[6]))}">Outro dia<b aria-hidden="true">+</b></button></div>
+${mesCal||(S.dia&&S.dia>iso(ds[6]))?calendario():''}
+${S.dia?relogio():''}</div>`},
  nome:()=>`${guia('oi','Qual é o seu nome?','Assim eu sei com quem falar.')}${campo('nome','Seu nome',S.nome,'Ex.: Maria Souza','autocomplete="name" maxlength="60"')}${campo('fone','Seu WhatsApp, com DDD',S.fone?Viagem.fone(S.fone):'','Ex.: (31) 9 9999-9999','type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20"')}<label for="obs">Algum recado para o Paulo? <small>(opcional)</small></label><textarea id="obs" maxlength="300" placeholder="Ex.: é frágil, cuidado">${e(S.obs)}</textarea>`,
  revisar(){const li=(i,t,v,p)=>`<div><img src="img/${i}.webp" alt=""><div><small>${t}</small><b>${e(v)}</b></div><button class="t" data-ir="${p}" aria-label="Mudar: ${t}">Mudar</button></div>`;
   return `${guia('prancheta','Está tudo certo?','Confira e envie.')}<p class="sub">O Paulo combina o valor com você na conversa e guarda este pedido no celular dele, para organizar as viagens.</p><div class="res">${li((CARGAS.find(c=>c[0]===S.carga)||[0,'caixa'])[1],'O que levar',S.carga+(S.oque?' ('+S.oque+')':''),'carga')}${li('saida','Sai de',lugar(S.saida),'saida')}${li('chegada','Vai para',lugar(S.destino)+(S.volta==='Só ida'?'':' (ida e volta)'),'destino')}${li('dia','Quando',quando(),'quando')}${li('balao','Nome',S.nome+', '+Viagem.fone(S.fone)+(S.obs?'. Recado: '+S.obs:''),'nome')}</div><p style="text-align:center;margin:8px 0 0"><a class="t" style="display:inline-flex;align-items:center;color:var(--azul)" href="${e(rota())}" target="_blank" rel="noopener">Conferir a rota no mapa</a></p>`},
@@ -67,6 +76,7 @@ function mostrar(foco=true){
   let p=atual(); if(!TELA[p]){ $('ini').hidden=false;$('app').hidden=true;const n=ler().length;$('rep').hidden=!n;$('rep').textContent=`Meus pedidos (${n})`;return }
   const fora=p==='enviado'||p==='pedidos'||p==='instalar',i=PASSOS.indexOf(p),ate=p==='enviado'?PASSOS.length:Math.max(i,0);
   for(let k=0;k<ate;k++) if(falta[PASSOS[k]]()){location.replace('#'+(k?PASSOS[k]:'carga'));return}
+  if(p!=='quando')mesCal='';
   $('ini').hidden=true;$('app').hidden=false;
   $('passo').textContent=fora?'':`Passo ${i+1} de ${PASSOS.length}`;
   $('m').style.left=`calc((100% - 74px) * ${p==='enviado'?1:Math.max(i,0)/PASSOS.length})`;
@@ -74,10 +84,12 @@ function mostrar(foco=true){
   if(foco){scrollTo(0,0);$('tela').querySelector('h2').focus({preventScroll:true})}
   erro='';
 }
+// Redesenha sem mexer na rolagem nem perder o botão em foco.
+const refaz=s=>{const y=scrollY;mostrar(false);document.querySelector('.guia>img')?.style.setProperty('animation','none');scrollTo(0,y);document.querySelector(s)?.focus({preventScroll:true})};
 const ir=p=>{if(atual()===p)mostrar();else location.hash=p};
 let revendo=false;
 function seguir(){const p=atual(),f=falta[p]();
-  if(f){rosto(true);$('er').textContent=f;$('er').scrollIntoView({block:'center'});const alvo={nome:um(S.nome)?'fone':'nome',saida:um(S.saida.rua)?'bairro':'rua',destino:um(S.destino.rua)?'bairro':'rua',quando:S.dia?'hora':''}[p];if(alvo&&$(alvo)){$(alvo).classList.add('ruim');$(alvo).focus()}return}
+  if(f){rosto(true);$('er').textContent=f;$('er').scrollIntoView({block:'center'});const alvo={nome:um(S.nome)?'fone':'nome',saida:um(S.saida.rua)?'bairro':'rua',destino:um(S.destino.rua)?'bairro':'rua',quando:''}[p];if(alvo&&$(alvo)){$(alvo).classList.add('ruim');$(alvo).focus()}return}
   if(revendo){revendo=false;ir('revisar')}else ir(PASSOS[PASSOS.indexOf(p)+1])}
 addEventListener('hashchange',()=>mostrar());
 $('volta').onclick=()=>{const i=PASSOS.indexOf(atual());revendo=false;ir(atual()==='enviado'?'revisar':i>0?PASSOS[i-1]:'inicio')};
@@ -86,8 +98,12 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('button,a');if(
   if(d.ir){if(b.closest('#ini')){const u=ler()[0];S={...vazio(),nome:u?.nome||S.nome,fone:u?.fone||S.fone}}revendo=atual()==='revisar';ir(d.ir)}
   else if(d.carga){S.carga=d.carga;document.querySelectorAll('[data-carga]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('er').textContent='';rosto()}
   else if(d.volta){S.volta=d.volta;document.querySelectorAll('[data-volta]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
-  else if(d.dia){S.dia=d.dia;mostrar(false)}
-  else if(b.id==='outro'){$('cxd').hidden=false;S.dia='';document.querySelectorAll('.dias button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('dia').value='';$('dia').focus()}
+  else if(d.dia){S.dia=d.dia;mesCal='cal' in d?d.dia.slice(0,7):'';if(S.hora&&passou(...S.hora.split(':').map(Number)))S.hora='';refaz(`[data-dia="${d.dia}"]`)}
+  else if(d.mes){mesCal=d.mes;refaz('.mes b')}
+  else if(d.h){const h=+d.h,m=S.hora?+S.hora.slice(3):0;S.hora=d2(h)+':'+d2(passou(h,m)?QUARTOS.find(x=>!passou(h,x)):m);refaz(`[data-h="${h}"]`);document.querySelector('.mi')?.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+  else if(d.m){S.hora=S.hora.slice(0,3)+d2(+d.m);refaz(`[data-m="${+d.m}"]`)}
+  else if(b.id==='maish'){maisH=true;refaz('[data-h="22"]')}
+  else if(b.id==='outro'){const n=new Date();n.setDate(n.getDate()+7);S.dia='';mesCal=iso(n).slice(0,7);refaz('#outro')}
   else if(b.id==='agora'){S.agora=!S.agora;mostrar(false)}
   else if(b.id==='seg')seguir();
   else if(b.id==='gps')localizar(S[atual()]);
