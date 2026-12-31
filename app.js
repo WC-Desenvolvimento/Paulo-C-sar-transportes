@@ -1,0 +1,103 @@
+// Pedido de transporte do Paulo César. Nada vai para servidor: o pedido só segue pelo WhatsApp do cliente.
+{
+const ZAP='5531992522144', CHAVE='paulo_pedidos';
+const $=i=>document.getElementById(i), e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const vazio=()=>({carga:'',oque:'',saida:{},destino:{},volta:'Só ida',dia:'',hora:'',agora:false,nome:'',fone:'',obs:''});
+let S=vazio(), erro='';
+const PASSOS=['carga','saida','destino','quando','nome','revisar'];
+const CARGAS=[['Documento','documento'],['Pacote ou caixa','caixa'],['Compras','compras'],['Peça ou ferramenta','peca'],['Presente','presente'],['Outra coisa','outro']];
+const ler=()=>{try{const a=JSON.parse(localStorage.getItem(CHAVE));return Array.isArray(a)?a:[]}catch{return[]}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hoje=()=>iso(new Date()), data=s=>{const[a,m,d]=s.split('-').map(Number);return new Date(a,m-1,d)};
+const SEM=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
+const diaTxt=s=>{const d=data(s);return SEM[d.getDay()]+', '+d.toLocaleDateString('pt-BR')};
+const quando=()=>S.agora?'Hoje, o quanto antes':diaTxt(S.dia)+', às '+S.hora;
+const lugar=l=>[l.rua,l.bairro].filter(Boolean).join(', ')||(l.gps?'Localização marcada no mapa':'');
+const ponto=l=>l.gps||[l.rua,l.bairro].filter(Boolean).join(', ');
+const rota=()=>'https://www.google.com/maps/dir/?api=1&origin='+encodeURIComponent(ponto(S.saida))+'&destination='+encodeURIComponent(ponto(S.destino));
+const um=s=>String(s||'').replace(/\s+/g,' ').trim();
+// Endereço do painel do Paulo. Dentro do Claude não há endereço público, então o link não entra.
+const PAINEL=/claude|localhost\.frame/.test(location.hostname)?'':new URL('painel/',location.href.split('#')[0]).href;
+const viagem=()=>Viagem.limpa({...S,id:S.id||(S.id=Viagem.novoId()),dia:S.agora?hoje():S.dia,hora:S.agora?'':S.hora});
+function texto(){
+  const l=(t,p)=>[`*${t}:* ${um(lugar(p))}`,p.gps&&p.rua?'Localização também marcada no mapa':'',p.ref?'Referência: '+um(p.ref):'',p.quem?'Falar com: '+um(p.quem):''].filter(Boolean).join('\n');
+  return ['*NOVO PEDIDO DE TRANSPORTE*',`*Cliente:* ${um(S.nome)}\n*WhatsApp:* ${Viagem.fone(S.fone)}`,`*O que levar:* ${S.carga}${S.oque?' ('+um(S.oque)+')':''}`,l('SAI DE',S.saida),l('VAI PARA',S.destino),`*Quando:* ${quando()}`,`*Viagem:* ${S.volta}`,S.obs?`*Observação:* ${um(S.obs)}`:'',PAINEL?'*Paulo, toque aqui para salvar esta viagem:*\n'+PAINEL+'#v='+Viagem.codifica(viagem()):'','*Ver a rota no mapa:*\n'+rota()].filter(Boolean).join('\n\n');
+}
+const zap=t=>'https://wa.me/'+ZAP+'?text='+encodeURIComponent(t);
+$('direto').href=zap('Olá, Paulo! Quero falar sobre um transporte.');
+
+const falta={
+ carga:()=>S.carga?'':'Toque em uma das imagens para continuar.',
+ saida:()=>end(S.saida), destino:()=>end(S.destino),
+ quando(){if(S.agora)return'';if(!S.dia)return'Escolha o dia.';if(S.dia<hoje())return'Esse dia já passou. Escolha outro.';if(!S.hora)return'Escolha a hora.';
+  const n=new Date();if(S.dia===hoje()&&S.hora<String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'))return'Essa hora já passou. Escolha outra.';return''},
+ nome:()=>!um(S.nome)?'Escreva seu nome para o Paulo saber quem pediu.':/^\d{10,11}$/.test(S.fone)?'':'Escreva seu WhatsApp com o DDD.', revisar:()=>''};
+function end(l){if(l.gps)return'';if(!um(l.rua))return'Escreva a rua e o número.';if(!um(l.bairro))return'Escreva o bairro e a cidade.';return''}
+
+const campo=(id,rot,val,ex,extra='')=>`<label for="${id}">${rot}</label><input id="${id}" value="${e(val)}" placeholder="${e(ex)}" ${extra}>`;
+const local=(k,tit,img)=>{const l=S[k];return `<div class="cab"><img src="img/${img}.webp" alt=""><div><h2 tabindex="-1">${tit}</h2></div></div>
+${k==='saida'?`<button class="gps" id="gps" ${l.gps?'data-ok':''}><img src="img/${l.gps?'ok':'mapa'}.webp" alt=""><span>${l.gps?'Localização marcada. Toque para tirar':'Usar minha localização'}</span></button><p class="av" id="avgps" role="status">${l.gps?'Se puder, escreva também o endereço, para ajudar o Paulo.':'Ou escreva o endereço:'}</p>`:''}
+${campo('rua','Rua e número',l.rua,'Ex.: Rua das Flores, 120','autocomplete="off" maxlength="120"')}${campo('bairro','Bairro e cidade',l.bairro,'Ex.: Centro, Ibirité','autocomplete="off" maxlength="100"')}
+<details ${l.ref||l.quem?'open':''}><summary>Colocar ponto de referência ou contato</summary>${campo('ref','Ponto de referência',l.ref,'Ex.: ao lado da padaria','maxlength="120"')}${campo('quem','Com quem falar nesse lugar',l.quem,'Nome e telefone','maxlength="80"')}</details>`};
+const TELA={
+ carga:()=>`<h2 tabindex="-1">O que vamos levar?</h2><p class="sub">Toque na imagem.</p><div class="op">${CARGAS.map(([n,i])=>`<button data-carga="${n}" aria-pressed="${S.carga===n}"><img src="img/${i}.webp" alt="">${n}</button>`).join('')}</div>${campo('oque','Quer explicar melhor? <small>(opcional)</small>',S.oque,'Ex.: caixa média, uns 5 kg','maxlength="120"')}`,
+ saida:()=>local('saida','De onde sai?','saida'),
+ destino:()=>local('destino','Para onde vai?','chegada')+`<label id="lv">Precisa trazer algo de volta?</label><div class="op d2" role="group" aria-labelledby="lv">${['Só ida','Ida e volta'].map(v=>`<button data-volta="${v}" aria-pressed="${S.volta===v}">${v}</button>`).join('')}</div>`,
+ quando(){const ds=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return d});
+  return `<h2 tabindex="-1">Que dia e que horas?</h2><p class="sub">O horário fica combinado quando o Paulo responder.</p>
+<button class="gps" id="agora" aria-pressed="${S.agora}" ${S.agora?'data-ok':''}><img src="img/${S.agora?'ok':'agora'}.webp" alt=""><span>${S.agora?'Hoje, o quanto antes. Toque para mudar':'Hoje, o quanto antes'}</span></button>
+<div ${S.agora?'hidden':''}><label id="ld">Ou escolha o dia</label><div class="dias" role="group" aria-labelledby="ld">${ds.map((d,i)=>`<button data-dia="${iso(d)}" aria-pressed="${S.dia===iso(d)}">${i===0?'Hoje':i===1?'Amanhã':SEM[d.getDay()].slice(0,3)}<b>${d.getDate()}</b></button>`).join('')}<button id="outro" aria-pressed="${!!S.dia&&S.dia>iso(ds[6])}">Outro dia<b aria-hidden="true">+</b></button></div>
+<div id="cxd" ${S.dia&&S.dia>iso(ds[6])?'':'hidden'}><label for="dia">Data</label><input id="dia" type="date" min="${hoje()}" value="${S.dia}"></div>
+<label for="hora">Hora</label><input id="hora" type="time" value="${S.hora}"></div>`},
+ nome:()=>`<div class="cab"><img src="img/balao.webp" alt=""><div><h2 tabindex="-1">Qual é o seu nome?</h2></div></div>${campo('nome','Seu nome',S.nome,'Ex.: Maria Souza','autocomplete="name" maxlength="60"')}${campo('fone','Seu WhatsApp, com DDD',S.fone?Viagem.fone(S.fone):'','Ex.: (31) 9 9999-9999','type="tel" inputmode="tel" autocomplete="tel-national" maxlength="20"')}<label for="obs">Algum recado para o Paulo? <small>(opcional)</small></label><textarea id="obs" maxlength="300" placeholder="Ex.: é frágil, cuidado">${e(S.obs)}</textarea>`,
+ revisar(){const li=(i,t,v,p)=>`<div><img src="img/${i}.webp" alt=""><div><small>${t}</small><b>${e(v)}</b></div><button class="t" data-ir="${p}" aria-label="Mudar: ${t}">Mudar</button></div>`;
+  return `<h2 tabindex="-1">Está tudo certo?</h2><p class="sub">Confira e envie. O Paulo combina o valor com você na conversa e guarda este pedido no celular dele, para organizar as viagens.</p><div class="res">${li((CARGAS.find(c=>c[0]===S.carga)||[0,'caixa'])[1],'O que levar',S.carga+(S.oque?' ('+S.oque+')':''),'carga')}${li('saida','Sai de',lugar(S.saida),'saida')}${li('chegada','Vai para',lugar(S.destino)+(S.volta==='Só ida'?'':' (ida e volta)'),'destino')}${li('dia','Quando',quando(),'quando')}${li('balao','Nome',S.nome+', '+Viagem.fone(S.fone)+(S.obs?'. Recado: '+S.obs:''),'nome')}</div><p style="text-align:center;margin:8px 0 0"><a class="t" style="display:inline-flex;align-items:center;color:var(--azul)" href="${e(rota())}" target="_blank" rel="noopener">Conferir a rota no mapa</a></p>`},
+ enviado:()=>`<div class="fim"><img src="img/ok.webp" alt=""><h2 tabindex="-1">Agora toque em enviar no WhatsApp</h2><p class="sub">A mensagem já está escrita. O Paulo só recebe depois que você tocar em enviar.</p><a class="b zap" href="${e(zap(texto()))}" target="_blank" rel="noopener">Abrir o WhatsApp de novo</a><button class="b" id="novo">Fazer outro pedido</button><button class="t" id="limpa" style="margin-top:10px">Apagar meus dados deste aparelho</button></div>`};
+
+TELA.pedidos=()=>{const a=ler();return `<h2 tabindex="-1">Meus pedidos</h2><p class="sub">Ficam guardados só neste aparelho.</p>${a.map((v,i)=>`<div class="ped"><img src="img/${(CARGAS.find(c=>c[0]===v.carga)||[0,'caixa'])[1]}.webp" alt=""><div><b>${e(lugar(v.saida))}</b><b>para ${e(lugar(v.destino))}</b><small>${e(diaTxt(v.dia))}${v.hora?', às '+e(v.hora):''}</small><button class="b" data-rep="${i}">Pedir de novo</button></div></div>`).join('')||'<p>Você ainda não fez nenhum pedido neste aparelho.</p>'}${a.length?'<button class="t" id="limpa" style="width:100%;margin-top:10px">Apagar meus pedidos deste aparelho</button>':''}`};
+const atual=()=>location.hash.slice(1);
+function mostrar(foco=true){
+  let p=atual(); if(!TELA[p]){ $('ini').hidden=false;$('app').hidden=true;const n=ler().length;$('rep').hidden=!n;$('rep').textContent=`Meus pedidos (${n})`;return }
+  const fora=p==='enviado'||p==='pedidos',i=PASSOS.indexOf(p),ate=p==='enviado'?PASSOS.length:Math.max(i,0);
+  for(let k=0;k<ate;k++) if(falta[PASSOS[k]]()){location.replace('#'+(k?PASSOS[k]:'carga'));return}
+  $('ini').hidden=true;$('app').hidden=false;
+  $('passo').textContent=fora?'':`Passo ${i+1} de ${PASSOS.length}`;
+  $('m').style.left=`calc((100% - 74px) * ${p==='enviado'?1:Math.max(i,0)/PASSOS.length})`;
+  $('tela').innerHTML=TELA[p]()+`<p class="er" id="er" role="alert">${e(erro)}</p>`+(fora?'':`<div class="rod">${p==='revisar'?`<a class="b zap" id="env" href="${e(zap(texto()))}" target="_blank" rel="noopener">Enviar no WhatsApp</a>`:'<button class="b" id="seg">Continuar</button>'}</div>`);
+  if(foco){scrollTo(0,0);$('tela').querySelector('h2').focus({preventScroll:true})}
+  erro='';
+}
+const ir=p=>{if(atual()===p)mostrar();else location.hash=p};
+let revendo=false;
+function seguir(){const p=atual(),f=falta[p]();
+  if(f){$('er').textContent=f;$('er').scrollIntoView({block:'center'});const alvo={nome:um(S.nome)?'fone':'nome',saida:um(S.saida.rua)?'bairro':'rua',destino:um(S.destino.rua)?'bairro':'rua',quando:S.dia?'hora':''}[p];if(alvo&&$(alvo)){$(alvo).classList.add('ruim');$(alvo).focus()}return}
+  if(revendo){revendo=false;ir('revisar')}else ir(PASSOS[PASSOS.indexOf(p)+1])}
+addEventListener('hashchange',()=>mostrar());
+$('volta').onclick=()=>{const i=PASSOS.indexOf(atual());revendo=false;ir(atual()==='enviado'?'revisar':i>0?PASSOS[i-1]:'inicio')};
+$('rep').onclick=()=>ir('pedidos');
+document.addEventListener('click',ev=>{const b=ev.target.closest('button,a');if(!b)return;const d=b.dataset;
+  if(d.ir){if(b.closest('#ini')){const u=ler()[0];S={...vazio(),nome:u?.nome||S.nome,fone:u?.fone||S.fone}}revendo=atual()==='revisar';ir(d.ir)}
+  else if(d.carga){S.carga=d.carga;document.querySelectorAll('[data-carga]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('er').textContent=''}
+  else if(d.volta){S.volta=d.volta;document.querySelectorAll('[data-volta]').forEach(x=>x.setAttribute('aria-pressed',x===b))}
+  else if(d.dia){S.dia=d.dia;mostrar(false)}
+  else if(b.id==='outro'){$('cxd').hidden=false;S.dia='';document.querySelectorAll('.dias button').forEach(x=>x.setAttribute('aria-pressed',x===b));$('dia').value='';$('dia').focus()}
+  else if(b.id==='agora'){S.agora=!S.agora;mostrar(false)}
+  else if(b.id==='seg')seguir();
+  else if(b.id==='gps')localizar(S[atual()]);
+  else if(b.id==='env'){try{const v=viagem();localStorage.setItem(CHAVE,JSON.stringify([v,...ler().filter(x=>x.id!==v.id)].slice(0,60)))}catch{}setTimeout(()=>ir('enviado'),400)}
+  else if(d.rep){const u=ler()[d.rep];if(u){S={...vazio(),...u,id:'',dia:'',hora:'',agora:false};revendo=false;ir('quando')}}
+  else if(b.id==='novo'){S={...vazio(),nome:S.nome,fone:S.fone};ir('carga')}
+  else if(b.id==='limpa'&&!b.dataset.sim){b.dataset.sim=1;b.textContent='Toque de novo para apagar de vez'}
+  else if(b.id==='limpa'){try{localStorage.removeItem(CHAVE)}catch{}S=vazio();ir('inicio')}
+});
+document.addEventListener('input',ev=>{const t=ev.target,p=atual();t.classList.remove('ruim');if($('er'))$('er').textContent='';
+  if(['rua','bairro','ref','quem'].includes(t.id))S[p][t.id]=t.value;else if(t.id==='fone')S.fone=t.value.replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');else if(t.id in S)S[t.id]=t.value});
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ev.preventDefault();seguir()}});
+function localizar(l){const p=atual();if(l.gps){delete l.gps;mostrar(false);return}
+  const ruim=()=>{if(atual()===p&&$('avgps'))$('avgps').textContent='Não consegui ver sua localização. Sem problema: escreva o endereço aqui embaixo.'};
+  if(!navigator.geolocation)return ruim();$('avgps').textContent='Procurando sua localização…';
+  navigator.geolocation.getCurrentPosition(r=>{l.gps=r.coords.latitude.toFixed(6)+','+r.coords.longitude.toFixed(6);if(atual()===p)mostrar(false)},ruim,{enableHighAccuracy:true,timeout:12000,maximumAge:60000})}
+window.claude?.hot?.snapshot?.(()=>S);
+const abre=d=>{if(d&&d.saida)S={...vazio(),...d};mostrar(false)};
+if(window.claude?.hot?.ready)window.claude.hot.ready(abre);else abre(window.claude?.hot?.data);
+}
