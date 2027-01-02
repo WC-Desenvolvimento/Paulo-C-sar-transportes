@@ -31,12 +31,15 @@ const Distancia={
       if(!tem(p.name)&&!(p.type!=='city'&&tem(p.city)&&this._parte(nb,this.n(resto).split(' '))===1))continue;
       if(p.type==='city'?this._longe(f.geometry.coordinates)<45:!tem(p.city)&&this._longe(f.geometry.coordinates)>60)continue;const s=(p.type==='city'?1:2)+tem(p.city)*2;if(!b||s>b.s)b={s,c:f.geometry.coordinates,nome:nome(p),perto:true}}
     return b||m},
+  // Desenho do caminho: abre o formato compacto do OSRM e marca onde termina cada trecho.
+  _linha(s){const o=[];let i=0,a=0,b=0;const n=()=>{let r=0,d=0,c;do{c=s.charCodeAt(i++)-63;r|=(c&31)<<d;d+=5}while(c>=32);return r&1?~(r>>1):r>>1};while(i<s.length){a+=n();b+=n();o.push([a/1e5,b/1e5])}return o},
+  _cortes(li,ws){let de=0;return ws.map((w,k)=>{if(!k)return 0;if(k===ws.length-1)return li.length-1;let m=de,md=9;for(let i=de;i<li.length;i++){const d=Math.hypot(li[i][0]-w[1],li[i][1]-w[0]);if(d<md-1e-9){md=d;m=i;if(d<2e-5)break}}return de=m})},
   chave(v){return JSON.stringify([...Viagem.pontos(v).map(l=>l.gps||this.texto(l)),v.volta])},
   // Devolve {km:[...], achados:[...]} ou {erro, falta:posição do endereço que não achou}.
   async calcula(v){if(!this.LIGADO)return{erro:'desligado'};const ps=Viagem.pontos(v),ac=[];
     try{for(let i=0;i<ps.length;i++){const a=await this.acha(ps[i]);if(!a)return{erro:'endereco',falta:i};ac.push(a)}
       const c=ac.map(a=>a.c);if(v.volta==='Ida e volta')c.push(c[0]);
-      const k='r'+JSON.stringify(c);if(!this._c.has(k))this._c.set(k,this._pede(this.ROTA+c.map(x=>x.map(y=>(+y).toFixed(6)).join(',')).join(';')+'?overview=false').catch(e=>{this._c.delete(k);throw e}));
-      const r=await this._c.get(k);if(r.code!=='Ok')return{erro:'rota'};return{km:r.routes[0].legs.map(x=>Math.max(.1,Math.round(x.distance/100)/10)),achados:ac}}
+      const k='r'+JSON.stringify(c);if(!this._c.has(k))this._c.set(k,this._pede(this.ROTA+c.map(x=>x.map(y=>(+y).toFixed(6)).join(',')).join(';')+'?overview=full&geometries=polyline').catch(e=>{this._c.delete(k);throw e}));
+      const r=await this._c.get(k);if(r.code!=='Ok')return{erro:'rota'};const li=this._linha(r.routes[0].geometry||'');return{km:r.routes[0].legs.map(x=>Math.max(.1,Math.round(x.distance/100)/10)),achados:ac,linha:li,cortes:this._cortes(li,(r.waypoints||[]).map(w=>w.location))}}
     catch{return{erro:'rede'}}}
 };

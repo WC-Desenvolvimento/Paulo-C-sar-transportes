@@ -3,3 +3,4 @@ Cena 3D (moto, rua, casa e predios): criada para este sistema. Ceu e luz: Poly H
 Personagem Paulo: imagem enviada pela WC Solutions.
 Mapa e enderecos: dados (c) OpenStreetMap contributors (ODbL). Busca: Photon (komoot). Rotas: OSRM, servidor da FOSSGIS. Uso moderado: no maximo 1 consulta por segundo.
 Icone do WhatsApp: simple-icons (CC0); marca da Meta.
+Mapa na tela: Leaflet 1.9.4 (BSD-2, licenca em mapa/LICENSE); imagens do mapa por OpenStreetMap.
