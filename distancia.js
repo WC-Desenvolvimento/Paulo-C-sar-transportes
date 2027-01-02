@@ -7,6 +7,9 @@ const Distancia={
   n:s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),
   // Uma consulta de cada vez, com 1,1 segundo entre elas.
   _pede(u){const r=this._f.then(async()=>{const x=await fetch(u,{signal:AbortSignal.timeout(9000)});if(!x.ok)throw Error('rede');return x.json()});this._f=r.catch(()=>{}).then(()=>new Promise(k=>setTimeout(k,1100)));return r},
+  // Palavras iguais ou com uma letra de diferença (Artur/Arthur, Duval/Durval).
+  _igual(a,b){if(a===b)return true;if(Math.min(a.length,b.length)<5||Math.abs(a.length-b.length)>1)return false;let i=0;while(a[i]===b[i]&&i<a.length)i++;let j=0;while(j<Math.min(a.length,b.length)-i&&a[a.length-1-j]===b[b.length-1-j])j++;return Math.max(a.length,b.length)-i-j<=1},
+  _parte(ps,ws){return ps.length?ps.filter(p=>ws.some(w=>this._igual(p,w))).length/ps.length:0},
   _longe:c=>Math.hypot((c[1]+19.92)*111,(c[0]+43.94)*104),
   texto:l=>[l.rua,l.bairro].filter(Boolean).join(', ').replace(/\bB\.?H\.?(?![a-z])/gi,'Belo Horizonte').replace(/(^|,\s*)R\.?\s+(?=\S)/i,'$1Rua ').replace(/(^|,\s*)Av\.?\s+(?=\S)/i,'$1Avenida ')
     .replace(/,?\s*\b(apto|ap|apartamento|bloco|bl|loja|sala|fundos|casa)\b\.?\s*(n[º°o.]\s*)?\d+\w*/gi,'').replace(/\bn[º°.]\s*(?=\d)/gi,'').replace(/\s+/g,' ').trim(),
@@ -18,13 +21,14 @@ const Distancia={
     const nome=p=>[...new Set([p.street||p.name,p.housenumber,p.district||p.locality,p.city||(p.type==='city'?'':p.county)].filter(Boolean))].join(', ');
     const rua=this.n(q.split(',')[0].replace(/\d+\D*$/,'')),num=(q.match(/\b(\d{1,5})\b/)||[])[1],pal=rua.split(' ').filter(w=>w.length>2&&!['rua','avenida','praca','rodovia','alameda','travessa','dos','das'].includes(w));
     let m=null;for(const f of (await this._pede(base+encodeURIComponent(q))).features||[]){const p=f.properties;if(!['house','street','locality','district'].includes(p.type)&&p.type!=='other')continue;
-      const tx=' '+this.n((p.name||'')+' '+(p.street||''))+' ',r=pal.length?pal.filter(w=>tx.includes(' '+w+' ')).length/pal.length:0,ci=tem(p.city),ba=tem(p.district)||tem(p.locality);
+      const r=this._parte(pal,this.n((p.name||'')+' '+(p.street||'')).split(' ')),ci=tem(p.city),ba=tem(p.district)||tem(p.locality);
       if(r<.6||!(ci||ba||(r===1&&this._longe(f.geometry.coordinates)<60)))continue;
       const s=r*3+ci*3+ba*1.5+(num&&p.housenumber===num)*1+(p.type==='street')*.3;if(!m||s>m.s)m={s,c:f.geometry.coordinates,nome:nome(p),perto:p.type==='district'||p.type==='locality',ci}}
     if(m&&(m.ci||m.s>=4.5))return m;
     // Não achou a rua: tenta só o bairro e a cidade.
     const resto=q.includes(',')?q.split(',').slice(1).filter(x=>!/^\s*\d+\s*$/.test(x)).join(',').trim():q;let b=null;
-    if(resto.length>3)for(const f of (await this._pede(base+encodeURIComponent(resto)+'&layer=district&layer=locality&layer=city')).features||[]){const p=f.properties;if(!tem(p.name))continue;
+    if(resto.length>3)for(const f of (await this._pede(base+encodeURIComponent(resto)+'&layer=district&layer=locality&layer=city')).features||[]){const p=f.properties;const nb=this.n(p.name).split(' ').filter(w=>w.length>2&&!['dos','das','bairro','parque','jardim','vila','conjunto','nucleo','regional','distrito'].includes(w));
+      if(!tem(p.name)&&!(p.type!=='city'&&tem(p.city)&&this._parte(nb,this.n(resto).split(' '))===1))continue;
       if(p.type==='city'?this._longe(f.geometry.coordinates)<45:!tem(p.city)&&this._longe(f.geometry.coordinates)>60)continue;const s=(p.type==='city'?1:2)+tem(p.city)*2;if(!b||s>b.s)b={s,c:f.geometry.coordinates,nome:nome(p),perto:true}}
     return b||m},
   chave(v){return JSON.stringify([...Viagem.pontos(v).map(l=>l.gps||this.texto(l)),v.volta])},
